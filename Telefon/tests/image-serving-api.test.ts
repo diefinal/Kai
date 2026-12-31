@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 describe("Image Serving API Route Security & Validation Tests", () => {
-  const ALLOWED_PREFIXES = new Set(["phones", "ads"]);
+  const ALLOWED_PREFIXES = new Set(["phones", "ads", "supabase"]);
   const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$/i;
 
   function validateImagePath(pathSegments?: string[]): { valid: boolean; status?: number; error?: string } {
@@ -46,9 +46,10 @@ describe("Image Serving API Route Security & Validation Tests", () => {
     assert.equal(validateImagePath(["phones", ""]).status, 400);
   });
 
-  it("should accept valid and safe phone and ad image paths", () => {
+  it("should accept valid and safe phone, ad, and private supabase image paths", () => {
     assert.equal(validateImagePath(["phones", "b84d6a67-f5c8-4e1c-89cc-f11ea0e35d7f.jpg"]).valid, true);
     assert.equal(validateImagePath(["phones", "c4bc2f0e-513c-45f7-b910-63c6e2c6a824.webp"]).valid, true);
     assert.equal(validateImagePath(["ads", "summer-promo_2026.png"]).valid, true);
+    assert.equal(validateImagePath(["supabase", "4ac1e6bc-8a57-49fb-b091-c090963a545b.png"]).valid, true);
   });
 });

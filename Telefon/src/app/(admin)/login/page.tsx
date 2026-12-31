@@ -4,10 +4,11 @@ import { useState, Suspense } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Lock, User, ArrowRight, AlertCircle } from "lucide-react";
+import { sanitizeAdminRedirectPath } from "@/lib/accessControl";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const from = searchParams.get("from") || "/yonetim";
+  const from = sanitizeAdminRedirectPath(searchParams.get("from"));
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

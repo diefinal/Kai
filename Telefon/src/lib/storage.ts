@@ -3,8 +3,10 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
 export const STORAGE_BUCKET_NAME = process.env.R2_BUCKET_NAME || "teknoreha-gorseller";
+export const SUPABASE_IMAGES_BUCKET = "phone-images";
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -13,10 +15,37 @@ const accessKeyId = process.env.R2_ACCESS_KEY_ID;
 const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
 const publicBaseUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
+
 let cachedClient: S3Client | null = null;
+let cachedSupabaseClient: SupabaseClient | null = null;
 
 export function isStorageConfigured(): boolean {
   return Boolean(accountId && accessKeyId && secretAccessKey);
+}
+
+export function isSupabaseStorageConfigured(): boolean {
+  return Boolean(supabaseUrl && supabaseSecretKey);
+}
+
+export function getSupabaseStorageClient(): SupabaseClient {
+  if (!supabaseUrl || !supabaseSecretKey) {
+    throw new Error(
+      "Supabase Storage yapılandırması eksik. NEXT_PUBLIC_SUPABASE_URL ve SUPABASE_SECRET_KEY değişkenlerini tanımlayın."
+    );
+  }
+
+  if (!cachedSupabaseClient) {
+    cachedSupabaseClient = createClient(supabaseUrl, supabaseSecretKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+  }
+
+  return cachedSupabaseClient;
 }
 
 export function getStorageClient(): S3Client {
@@ -73,7 +102,7 @@ async function uploadImage(
         Key: path,
         Body: buffer,
         ContentType: mimeType,
-        CacheControl: "public, max-age=31536000, immutable",
+        CacheControl: "private, max-age=300",
       })
     );
   } catch (error) {
@@ -82,8 +111,6 @@ async function uploadImage(
     throw new Error(`Görsel R2'ye yüklenemedi: ${message}`);
   }
 
-  // Türkiye'deki ISP bağlantı kesilme (ERR_CONNECTION_RESET) sorunlarını önlemek için
-  // istemciye doğrudan kendi güvenli /api/images proxy adresimizi dönüyoruz.
   const publicUrl = `/api/images/${path}`;
 
   return {
@@ -114,30 +141,22 @@ export async function deletePhoneImage(imageUrlOrPath?: string | null): Promise<
   try {
     let path = imageUrlOrPath.trim();
 
-    // 1. /api/images/phones/xxx.jpg veya /api/images/ads/xxx.jpg
     if (path.includes("/api/images/")) {
       const parts = path.split("/api/images/");
       if (parts.length > 1) {
         path = parts[1].split("?")[0];
       }
-    }
-    // 2. Yapılandırılmış publicBaseUrl (örn: https://pub-xxx.r2.dev/phones/...)
-    else if (publicBaseUrl && path.startsWith(`${publicBaseUrl}/`)) {
+    } else if (publicBaseUrl && path.startsWith(`${publicBaseUrl}/`)) {
       path = path.slice(publicBaseUrl.length + 1).split("?")[0];
-    }
-    // 3. Genel r2.dev bağlantıları (örn: https://pub-da2e5f2539444d4197ca6c8ba4d62012.r2.dev/phones/...)
-    else if (path.includes(".r2.dev/")) {
+    } else if (path.includes(".r2.dev/")) {
       const parts = path.split(".r2.dev/");
       if (parts.length > 1) {
         path = parts[1].split("?")[0];
       }
-    }
-    // 4. Eski Supabase veya diğer harici linkleri R2'den silmeye çalışma
-    else if (path.startsWith("http://") || path.startsWith("https://")) {
+    } else if (path.startsWith("http://") || path.startsWith("https://")) {
       return false;
     }
 
-    // Temizlenen yol yalnızca "phones/..." veya "ads/..." şeklinde olmalıdır
     if (!path.startsWith("phones/") && !path.startsWith("ads/")) {
       console.warn("Geçersiz silme yolu, atlandı:", path);
       return false;

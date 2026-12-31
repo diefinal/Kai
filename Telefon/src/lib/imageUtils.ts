@@ -1,11 +1,12 @@
 /**
- * Image URL normalization and fallback utilities.
- * Handles Cloudflare R2 proxying, Supabase legacy URLs, and placeholders.
+ * Image URL normalization and storage provider utilities.
+ * Routes both Cloudflare R2 and legacy Supabase Storage product images
+ * through the authenticated /api/images proxy endpoint.
  */
 
 /**
- * Cloudflare r2.dev adreslerini Next.js güvenli /api/images proxy adresine dönüştürür.
- * Böylece Türkiye ISP'lerindeki ERR_CONNECTION_RESET sorununu tamamen ortadan kaldırır.
+ * Cloudflare r2.dev ve Supabase Storage adreslerini yalnızca yetkili yöneticilere açık
+ * /api/images proxy adresine dönüştürür.
  */
 export function getOptimizedImageUrl(url?: string | null): string | null {
   if (!url || typeof url !== "string") return null;
@@ -16,6 +17,14 @@ export function getOptimizedImageUrl(url?: string | null): string | null {
   const r2Match = trimmed.match(/^https?:\/\/[^/]+\.r2\.dev\/(phones\/[^?#]+|ads\/[^?#]+)/i);
   if (r2Match) {
     return `/api/images/${r2Match[1]}`;
+  }
+
+  // Supabase Storage phone-images adresi ise authenticated proxy'ye yönlendir
+  const supabaseMatch = trimmed.match(
+    /^https?:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/(?:public|authenticated)\/phone-images\/([^/?#]+)/i
+  );
+  if (supabaseMatch) {
+    return `/api/images/supabase/${supabaseMatch[1]}`;
   }
 
   return trimmed;
@@ -29,12 +38,12 @@ export function getImageStorageProvider(url?: string | null): "r2" | "supabase" 
   const trimmed = url.trim();
   if (!trimmed) return "none";
 
-  if (trimmed.startsWith("/api/images/") || trimmed.includes(".r2.dev") || trimmed.includes("r2.cloudflarestorage.com")) {
-    return "r2";
+  if (trimmed.startsWith("/api/images/supabase/") || trimmed.includes("supabase.co")) {
+    return "supabase";
   }
 
-  if (trimmed.includes("supabase.co")) {
-    return "supabase";
+  if (trimmed.startsWith("/api/images/") || trimmed.includes(".r2.dev") || trimmed.includes("r2.cloudflarestorage.com")) {
+    return "r2";
   }
 
   if (trimmed.startsWith("/")) {
@@ -53,7 +62,7 @@ export function getImageStorageLabel(url?: string | null): string {
     case "r2":
       return "Cloudflare R2 üzerinde kayıtlı";
     case "supabase":
-      return "Eski Supabase Storage (Kota aşımı - Yenileme önerilir)";
+      return "Eski Supabase Storage (Gizli - Yetkili Proxy)";
     case "local":
       return "Yerel sunucu görseli";
     case "external":

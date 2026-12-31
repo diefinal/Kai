@@ -18,7 +18,6 @@ import {
   LogOut,
   Menu,
   X,
-  ExternalLink,
   Megaphone,
   Sparkles,
   Tag,
@@ -111,20 +110,6 @@ export default function YonetimLayout({
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tema</span>
             <ThemeToggle />
           </div>
-
-          <Link
-            href="/musteri"
-            target="_blank"
-            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition"
-          >
-            <span className="flex items-center gap-2">
-              <ExternalLink className="w-3.5 h-3.5" />
-              Müşteri Vitrini
-            </span>
-            <span className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-400">
-              Aç
-            </span>
-          </Link>
 
           <button
             onClick={handleLogout}
@@ -228,13 +213,6 @@ export default function YonetimLayout({
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/musteri"
-              target="_blank"
-              className="text-xs font-semibold text-emerald-600 hover:underline"
-            >
-              Vitrin →
-            </Link>
           </div>
         </header>
 

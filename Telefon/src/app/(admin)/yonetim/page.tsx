@@ -72,7 +72,7 @@ export default function YonetimDashboardPage() {
 
     async function loadRates() {
       try {
-        const res = await fetch("/api/public/exchange-rates");
+        const res = await fetch("/api/admin/exchange-rates");
         const json = await res.json();
         if (json.success && json.rates) {
           setRatesData(json);

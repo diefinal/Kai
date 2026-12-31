@@ -20,16 +20,18 @@ describe("Image Utils Test Suite", () => {
       assert.equal(result, "/api/images/ads/camp-banner.webp");
     });
 
+    it("should transform Supabase Storage phone-images URLs to authenticated /api/images/supabase/...", () => {
+      const supabaseUrl = "https://ucozmwcxjzuhpzirggoa.supabase.co/storage/v1/object/public/phone-images/test.jpg";
+      assert.equal(getOptimizedImageUrl(supabaseUrl), "/api/images/supabase/test.jpg");
+    });
+
     it("should preserve already proxied /api/images/... URLs", () => {
       const input = "/api/images/phones/b84d6a67-f5c8-4e1c-89cc-f11ea0e35d7f.jpg";
       const result = getOptimizedImageUrl(input);
       assert.equal(result, input);
     });
 
-    it("should preserve external and Supabase URLs", () => {
-      const supabaseUrl = "https://ucozmwcxjzuhpzirggoa.supabase.co/storage/v1/object/public/phone-images/test.jpg";
-      assert.equal(getOptimizedImageUrl(supabaseUrl), supabaseUrl);
-
+    it("should preserve other external URLs", () => {
       const externalUrl = "https://example.com/phone.png";
       assert.equal(getOptimizedImageUrl(externalUrl), externalUrl);
     });
@@ -50,6 +52,7 @@ describe("Image Utils Test Suite", () => {
 
     it("should correctly detect supabase provider", () => {
       assert.equal(getImageStorageProvider("https://xxx.supabase.co/storage/v1/object/public/phone-images/test.jpg"), "supabase");
+      assert.equal(getImageStorageProvider("/api/images/supabase/test.jpg"), "supabase");
     });
 
     it("should correctly detect local and external providers", () => {
@@ -63,7 +66,7 @@ describe("Image Utils Test Suite", () => {
     it("should return user-friendly Turkish labels", () => {
       assert.equal(getImageStorageLabel("/api/images/phones/test.jpg"), "Cloudflare R2 üzerinde kayıtlı");
       assert.equal(getImageStorageLabel("https://pub-xxx.r2.dev/phones/test.jpg"), "Cloudflare R2 üzerinde kayıtlı");
-      assert.equal(getImageStorageLabel("https://xxx.supabase.co/test.jpg"), "Eski Supabase Storage (Kota aşımı - Yenileme önerilir)");
+      assert.equal(getImageStorageLabel("https://xxx.supabase.co/test.jpg"), "Eski Supabase Storage (Gizli - Yetkili Proxy)");
       assert.equal(getImageStorageLabel(null), "Görsel yok");
     });
   });
